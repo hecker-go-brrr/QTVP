@@ -1,8 +1,8 @@
-# Sample Code to teleport a single Qubit
-from qtvp.core.teleporter import QubitTeleporter
+# Sample Code to teleport a single character
+from qtvp.core.teleporter import StringTeleporter
 
 if __name__ == '__main__':
-    data = int(input("Enter data(0-3): "))
-    teleporter = QubitTeleporter((data,), 'sender', 'receiver')
-    teleporter.teleport()
-    teleporter.backend.display_circuit(save_image=True)
+    data = input("Enter a string: ")
+    teleporter = StringTeleporter(data, 'sender', 'receiver')
+    teleporter.teleport(debug=True)
+    teleporter.display_circuit(show_output=False, save_image=True)

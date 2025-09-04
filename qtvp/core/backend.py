@@ -98,12 +98,13 @@ class LocalBackend(BaseBackend):
     def print_circuit(self) -> None:
         print(self.qc.draw())
 
-    def display_circuit(self, show_output=True, save_image=False) -> None:
+    def display_circuit(self, tag='', show_output=True, save_image=False) -> None:
         self.qc.draw('mpl')
         if save_image:
-            plt.savefig(f"Circuit_{self.meta['sender']}_{self.meta['receiver']}.png")
+            plt.savefig(f"Circuit_{self.meta['sender']}_{self.meta['receiver']}_{tag}.png")
         if show_output:
             plt.show()
+        plt.close()
 
 class RealTimeBackend(BaseBackend):
     pass
