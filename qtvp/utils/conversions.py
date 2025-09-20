@@ -7,7 +7,7 @@ def to_base4(value: int) -> list[int]:
         value //= 4
     return res
 
-def from_base4(b4_syms: list[int]) -> int:
+def from_base4(b4_syms: tuple[int, ...]) -> int:
     return sum([x*4**i for i, x in enumerate(b4_syms[::-1])])
 
 def as_bytes(value: list[int]) -> list[tuple[int, ...]]:
@@ -20,5 +20,6 @@ def as_bytes(value: list[int]) -> list[tuple[int, ...]]:
 def as_byte(value: list[int]) -> tuple[int, ...]:
     pad_factor = -len(value) % 4
     if pad_factor != 0:
-        value.insert(0, 0)
+        for _ in range(pad_factor):
+            value.insert(0, 0)
     return tuple(value)
