@@ -1,6 +1,5 @@
-# Sample Code to teleport a single character
-from qtvp.core.teleporter import StringTeleporter
-from qtvp.protocol.header import QTVPFrame
+# Sample Code to teleport a string using QTVP Protocol
+from qtvp.protocol.frame import QTVPFrame
 
 if __name__ == '__main__':
     data = input("Enter a string: ")

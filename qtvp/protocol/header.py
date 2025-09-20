@@ -1,33 +1,13 @@
-# Implementation of QTVP Protocol
-from . import encryption as endec
-from ..core.teleporter import MultiByteTeleporter
+# The Header Encoding and Decoding for QTVP Protocol
 from ..utils import conversions as conv
+import itertools
 
-class QTVPFrame:
-    def __init__(self, data: str, sender: str, receiver: str) -> None:
-        assert len(data) < 256
-
-        self.original_data = data
-        self.sender = sender
-        self.receiver = receiver
-        self.data_len = len(data)
-        self.offset, self.data = endec.encrypt(data)
-        self.dlen = conv.as_byte(conv.to_base4(self.data_len))
-
-        self.header = (
-                3, 1, 2, # MAGIC NUMBER
-                0, 0, # AUTH
-                *self.__encode_offset(),
-                *self.dlen
-        )
-        self.teleporter = MultiByteTeleporter(conv.as_bytes(self.header), sender, receiver)
-
-
-    def teleport_header(self, debug=False):
-        rv = self.teleporter.teleport(debug=debug)
-
-
-    def __encode_offset(self) -> tuple[int, ...]:
-        offset_byte = conv.as_byte(conv.to_base4(self.offset))
-        return offset_byte[1:]
-
+def decode_header(header: tuple[tuple[int, ...], ...]) -> tuple[int, int]:
+    assert len(header) == 3
+    assert all(len(row) == 4 for row in header)
+    flat_hdr = list(itertools.chain(*header))
+    assert flat_hdr[:3] == [3, 1, 2]  # MAGIC NUMBER
+    # AUTH is ignored for now [3:5]
+    offset = conv.from_base4(flat_hdr[5:8])
+    dlen = conv.from_base4(flat_hdr[8:12])
+    return offset, dlen
