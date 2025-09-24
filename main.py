@@ -1,8 +1,46 @@
 # Sample Code to teleport a string using QTVP Protocol
 from qtvp.protocol.frame import QTVPFrame
+from qtvp.protocol.header import echo_header_resp, decode_header
+from qtvp.protocol import encryption as endec
+import sys
 
+# A Sample Teleportation Process between 2 parties, namely
+# Alice (Sender) and Bob (Receiver)
 if __name__ == '__main__':
+    # Sample Data to Teleport by Alice
     data = input("Enter a string: ")
-    hdr = QTVPFrame(data, 'sender', 'receiver')
-    hdr.teleport_header(debug=True)
+    hdr = QTVPFrame(data, 'Alice', 'Bob') 
+    print("Teleporting Header...")
+    sent_val = hdr.teleport_header()
+    print("Alice teleported the header successfully.")
     hdr.teleporter.display_circuit(show_output=False, save_image=True)
+
+    # Bob decodes the header
+    print('\n', "="*30)
+    print("Bob is decoding the header...")
+    offset, dlen = decode_header(sent_val)
+    print(f"Bob Decoded Offset: {offset}, Data Length: {dlen}")
+
+    if offset is not None and dlen is not None:
+        print("Bob is ready to receive the data... Sending ACK to Alice.")
+        resp = echo_header_resp('OK')
+    else:
+        resp = echo_header_resp('ERR')
+
+    print('\n', "-"*30)
+    print("Alice received response from Bob...")
+    if resp == 'OK':
+        print("Header response OK... proceeding to data teleportation.")
+        sent_data = hdr.teleport_data()
+        print("Alice teleported the data successfully.")
+    else:
+        print("Header response ERR... aborting data teleportation.")
+        sys.exit(1)
+    
+    print('\n', "="*30)
+    print("Bob is receiving the data...")
+    print(f"Bob received the data: {sent_data!r}")
+    print("Bob is decrypting the data...")
+    original_data = endec.decrypt(sent_data, offset)
+    print(f"Bob Decrypted Data: {original_data!r}")
+    assert original_data == data, "Data Mismatch! Teleportation Failed."

@@ -1,7 +1,7 @@
 # Implementation of QTVP Protocol
 from . import encryption as endec
 from .header import decode_header
-from ..core.teleporter import MultiByteTeleporter
+from ..core.teleporter import MultiByteTeleporter, StringTeleporter
 from ..utils import conversions as conv
 
 class QTVPFrame:
@@ -22,7 +22,7 @@ class QTVPFrame:
                 *self.dlen
         )
         self.teleporter = MultiByteTeleporter(conv.as_bytes(self.header), sender, receiver)
-
+        self.data_teleporter = None
 
     def teleport_header(self, debug=False):
         rv = self.teleporter.teleport(debug=debug)
@@ -35,7 +35,18 @@ class QTVPFrame:
             offset, dlen = decode_header(rv)
             print(f"Decoded Offset: {offset}, Decoded Data Length: {dlen}")
             print("*=*="*30)
-
+        return rv
+    
+    def teleport_data(self, debug=False):
+        self.data_teleporter = StringTeleporter(self.data, self.sender, self.receiver)
+        return self.data_teleporter.teleport(debug=debug)
+    
+    def display_circuit(self, show_output=True, save_image=False):
+        self.teleporter.display_circuit(show_output=show_output, save_image=save_image)
+        if self.data_teleporter:
+            self.data_teleporter.display_circuit(show_output=show_output, save_image=save_image)
+        else:
+            print("Data teleporter not initialized. Please teleport data first.")
 
     def __encode_offset(self) -> tuple[int, ...]:
         offset_byte = conv.as_byte(conv.to_base4(self.offset))

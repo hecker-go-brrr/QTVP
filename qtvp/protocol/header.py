@@ -1,6 +1,14 @@
 # The Header Encoding and Decoding for QTVP Protocol
 from ..utils import conversions as conv
+from ..core.teleporter import QubitTeleporter
 import itertools
+
+MSG_MAP = {
+        'OK': (0, 1),
+        'ERR': (0, 0),
+    }
+
+CODE_MAP = {v: k for k, v in MSG_MAP.items()}
 
 def decode_header(header: tuple[tuple[int, ...], ...]) -> tuple[int, int]:
     assert len(header) == 3
@@ -11,3 +19,13 @@ def decode_header(header: tuple[tuple[int, ...], ...]) -> tuple[int, int]:
     offset = conv.from_base4(flat_hdr[5:8])
     dlen = conv.from_base4(flat_hdr[8:12])
     return offset, dlen
+
+def echo_header_resp(msg = 'OK', debug=False) -> tuple[int, ...]:
+    assert msg in MSG_MAP
+    resp = MSG_MAP[msg]
+    teleporter = QubitTeleporter(resp, 'Receiver', 'Sender')
+    val = teleporter.teleport()
+    if debug:
+        print("*D*"*30)
+        print(f"Header Response: {resp} -> Teleported: {val}")
+    return CODE_MAP.get(val, 'UNKNOWN')
