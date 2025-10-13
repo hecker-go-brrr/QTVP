@@ -2,6 +2,7 @@
 from . import encryption as endec
 from .header import decode_header
 from ..core.teleporter import MultiByteTeleporter, StringTeleporter
+from ..core.backend import RealTimeBackend
 from ..utils import conversions as conv
 
 class QTVPFrame:
@@ -21,7 +22,8 @@ class QTVPFrame:
                 *self.__encode_offset(),
                 *self.dlen
         )
-        self.teleporter = MultiByteTeleporter(conv.as_bytes(self.header), sender, receiver)
+        self.backend = lambda *x: RealTimeBackend(*x, url="http://localhost:8000")
+        self.teleporter = MultiByteTeleporter(conv.as_bytes(self.header), sender, receiver, backend=self.backend)
         self.data_teleporter = None
 
     def teleport_header(self, debug=False):
@@ -38,7 +40,7 @@ class QTVPFrame:
         return rv
     
     def teleport_data(self, debug=False):
-        self.data_teleporter = StringTeleporter(self.data, self.sender, self.receiver)
+        self.data_teleporter = StringTeleporter(self.data, self.sender, self.receiver, backend=self.backend)
         return self.data_teleporter.teleport(debug=debug)
     
     def display_circuit(self, show_output=True, save_image=False):

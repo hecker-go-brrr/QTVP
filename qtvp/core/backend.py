@@ -3,18 +3,56 @@ from qiskit import QuantumRegister, ClassicalRegister, QuantumCircuit, transpile
 from qiskit_aer import AerSimulator
 from abc import ABC, abstractmethod
 import matplotlib.pyplot as plt
+import requests as req
 
 class BaseBackend(ABC):
-    pass
-    # @property
-    # @abstractmethod
-    # def sender(self):
-    #     pass
-    #
-    # @property
-    # @abstractmethod
-    # def receiver(self):
-    #     pass
+    """Abstract base for backend implementations. Subclasses must provide
+    the instance variables and implement the core quantum workflow methods.
+    """
+
+    @abstractmethod
+    def write_data(self, value: int, bit_pos: int) -> None:
+        """Prepare sender data qubit(s) according to the encoding value."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def create_bell_pairs(self) -> None:
+        """Create entangled Bell pairs between sender and receiver."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def transmit_cbits(self) -> None:
+        """Measure sender qubits and store classical bits for transmission."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def apply_correction(self, bit_pos: int) -> None:
+        """Apply corrections on receiver side conditioned on transmitted cbits."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def measure_recv(self) -> None:
+        """Measure receiver qubits into classical registers."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def execute(self) -> tuple[int, ...]:
+        """Run the circuit and return the decoded outcome tuple."""
+        raise NotImplementedError
+
+    @abstractmethod
+    def display_circuit(self, tag: str = '', show_output: bool = True, save_image: bool = False) -> None:
+        """Render or save the circuit visualization."""
+        raise NotImplementedError
+
+    def print_circuit(self) -> None:
+        """Convenience: print a text diagram of the circuit if available."""
+        # Provide a small concrete helper so subclasses need not reimplement
+        # unless they require different behavior.
+        try:
+            print(self.qc.draw())
+        except Exception:
+            raise NotImplementedError("Subclasses should provide a printable qc or override print_circuit.")
 
 class LocalBackend(BaseBackend):
     def __init__(self, n_bits: int, sender: str, receiver: str) -> None:
@@ -34,6 +72,7 @@ class LocalBackend(BaseBackend):
                 'bell': self.bell_states[n_bits:],
                 'cbits': ClassicalRegister(n_bits, receiver),
         }
+        self.executed_circuit = False
         self.qc = QuantumCircuit(
                 self.sender['data'],
                 self.bell_states,
@@ -93,6 +132,7 @@ class LocalBackend(BaseBackend):
         counts = res.get_counts(compiled)
 
         outcome = list(counts.keys())[0].split()[0][::-1]
+        self.executed_circuit = True
         return tuple((int(x) + (2 * self.sender['xbasis'][i]) for i, x in enumerate(outcome)))
 
     def print_circuit(self) -> None:
@@ -107,4 +147,81 @@ class LocalBackend(BaseBackend):
         plt.close()
 
 class RealTimeBackend(BaseBackend):
-    pass
+    def __init__(self, n_bits: int, sender: str, receiver: str, url: str) -> None:
+        self.url = url
+        payload = {
+            'n_bits': n_bits,
+            'sender': sender,
+            'receiver': receiver,
+        }
+        response = req.post(url + '/init', json=payload)
+        response.raise_for_status()
+        self.id = response.json()['id']
+    
+    def write_data(self, value: int, bit_pos: int) -> None:
+        payload = {
+            'value': value,
+            'bit_pos': bit_pos,
+        }
+        response = req.post(f"{self.url}/backend/{self.id}/write_data/", json=payload)
+        response.raise_for_status()
+        status = response.json()['status']
+        if "Error" in status:
+            raise RuntimeError(status)
+    
+    def create_bell_pairs(self) -> None:
+        response = req.post(f"{self.url}/backend/{self.id}/create_bell_pairs/")
+        response.raise_for_status()
+        status = response.json()['status']
+        if "Error" in status:
+            raise RuntimeError(status)
+    
+    def transmit_cbits(self) -> None:
+        response = req.post(f"{self.url}/backend/{self.id}/transmit_cbits/")
+        response.raise_for_status()
+        status = response.json()['status']
+        if "Error" in status:
+            raise RuntimeError(status)
+    
+    def apply_correction(self, bit_pos: int) -> None:
+        payload = {
+            'bit_pos': bit_pos,
+        }
+        response = req.post(f"{self.url}/backend/{self.id}/apply_correction/", json=payload)
+        response.raise_for_status()
+        status = response.json()['status']
+        if "Error" in status:
+            raise RuntimeError(status)
+    
+    def measure_recv(self) -> None:
+        response = req.post(f"{self.url}/backend/{self.id}/measure_recv/")
+        response.raise_for_status()
+        status = response.json()['status']
+        if "Error" in status:
+            raise RuntimeError(status)
+    
+    def execute(self) -> tuple[int]:
+        response = req.post(f"{self.url}/backend/{self.id}/execute/")
+        response.raise_for_status()
+        data = response.json()
+        if "Error" in data:
+            raise RuntimeError(data['Error'])
+        return tuple(data['values'])
+    
+    def print_circuit(self) -> None:
+        raise ValueError("RealTimeBackend does not support printing the circuit.")
+    
+    def display_circuit(self, tag='', show_output=True, save_image=False) -> None:
+        response = req.get(f"{self.url}/backend/{self.id}/circuit/")
+        response.raise_for_status()
+        if response.headers['Content-Type'] != 'image/png':
+            raise RuntimeError("Failed to retrieve circuit image.")
+        
+        with open(f"Circuit_{self.id}_{tag}.png", 'wb') as f:
+            f.write(response.content)
+        
+        if show_output:
+            img = plt.imread(f"Circuit_{self.id}_{tag}.png")
+            plt.imshow(img)
+            plt.axis('off')
+            plt.show()
