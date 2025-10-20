@@ -1,15 +1,19 @@
 # Sample Code to teleport a string using QTVP Protocol
+import sys
+
 from qtvp.protocol.frame import QTVPFrame
 from qtvp.protocol.header import echo_header_resp, decode_header
 from qtvp.protocol import encryption as endec
-import sys
+from qtvp.core.backend import RealTimeBackend
 
 # A Sample Teleportation Process between 2 parties, namely
 # Alice (Sender) and Bob (Receiver)
 if __name__ == '__main__':
+    backend = lambda *args: RealTimeBackend(*args, url="http://localhost:8000")
+
     # Sample Data to Teleport by Alice
     data = input("Enter a string: ")
-    hdr = QTVPFrame(data, 'Alice', 'Bob') 
+    hdr = QTVPFrame(data, 'Alice', 'Bob', backend=backend) 
     print("Teleporting Header...")
     sent_val = hdr.teleport_header()
     print("Alice teleported the header successfully.")
@@ -23,9 +27,9 @@ if __name__ == '__main__':
 
     if offset is not None and dlen is not None:
         print("Bob is ready to receive the data... Sending ACK to Alice.")
-        resp = echo_header_resp('OK')
+        resp = echo_header_resp('OK', backend=backend)
     else:
-        resp = echo_header_resp('ERR')
+        resp = echo_header_resp('ERR', backend=backend)
 
     print('\n', "-"*30)
     print("Alice received response from Bob...")

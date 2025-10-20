@@ -4,6 +4,9 @@ from qiskit_aer import AerSimulator
 from abc import ABC, abstractmethod
 import matplotlib.pyplot as plt
 import requests as req
+import io
+
+from ..network.responses import handle_response
 
 class BaseBackend(ABC):
     """Abstract base for backend implementations. Subclasses must provide
@@ -47,12 +50,7 @@ class BaseBackend(ABC):
 
     def print_circuit(self) -> None:
         """Convenience: print a text diagram of the circuit if available."""
-        # Provide a small concrete helper so subclasses need not reimplement
-        # unless they require different behavior.
-        try:
-            print(self.qc.draw())
-        except Exception:
-            raise NotImplementedError("Subclasses should provide a printable qc or override print_circuit.")
+        raise NotImplementedError
 
 class LocalBackend(BaseBackend):
     def __init__(self, n_bits: int, sender: str, receiver: str) -> None:
@@ -154,74 +152,62 @@ class RealTimeBackend(BaseBackend):
             'sender': sender,
             'receiver': receiver,
         }
-        response = req.post(url + '/init', json=payload)
-        response.raise_for_status()
-        self.id = response.json()['id']
+        response = req.post(url + '/backend', json=payload)
+        handle_response(response)
     
     def write_data(self, value: int, bit_pos: int) -> None:
         payload = {
             'value': value,
             'bit_pos': bit_pos,
         }
-        response = req.post(f"{self.url}/backend/{self.id}/write_data/", json=payload)
-        response.raise_for_status()
-        status = response.json()['status']
-        if "Error" in status:
-            raise RuntimeError(status)
+        response = req.post(f"{self.url}/backend/write_data", json=payload)
+        handle_response(response)
     
     def create_bell_pairs(self) -> None:
-        response = req.post(f"{self.url}/backend/{self.id}/create_bell_pairs/")
-        response.raise_for_status()
-        status = response.json()['status']
-        if "Error" in status:
-            raise RuntimeError(status)
+        response = req.post(f"{self.url}/backend/create_bell_pairs")
+        handle_response(response)
     
     def transmit_cbits(self) -> None:
-        response = req.post(f"{self.url}/backend/{self.id}/transmit_cbits/")
-        response.raise_for_status()
-        status = response.json()['status']
-        if "Error" in status:
-            raise RuntimeError(status)
+        response = req.post(f"{self.url}/backend/transmit_cbits")
+        handle_response(response)
     
     def apply_correction(self, bit_pos: int) -> None:
         payload = {
             'bit_pos': bit_pos,
         }
-        response = req.post(f"{self.url}/backend/{self.id}/apply_correction/", json=payload)
-        response.raise_for_status()
-        status = response.json()['status']
-        if "Error" in status:
-            raise RuntimeError(status)
+        response = req.post(f"{self.url}/backend/apply_correction", json=payload)
+        handle_response(response)
     
     def measure_recv(self) -> None:
-        response = req.post(f"{self.url}/backend/{self.id}/measure_recv/")
-        response.raise_for_status()
-        status = response.json()['status']
-        if "Error" in status:
-            raise RuntimeError(status)
+        response = req.post(f"{self.url}/backend/measure_recv")
+        handle_response(response)
     
     def execute(self) -> tuple[int]:
-        response = req.post(f"{self.url}/backend/{self.id}/execute/")
-        response.raise_for_status()
-        data = response.json()
-        if "Error" in data:
-            raise RuntimeError(data['Error'])
-        return tuple(data['values'])
+        response = req.post(f"{self.url}/backend/execute")
+        return handle_response(response, returnValue='values')
     
     def print_circuit(self) -> None:
         raise ValueError("RealTimeBackend does not support printing the circuit.")
     
     def display_circuit(self, tag='', show_output=True, save_image=False) -> None:
-        response = req.get(f"{self.url}/backend/{self.id}/circuit/")
+        response = req.get(f"{self.url}/backend/circuit")
         response.raise_for_status()
         if response.headers['Content-Type'] != 'image/png':
             raise RuntimeError("Failed to retrieve circuit image.")
         
-        with open(f"Circuit_{self.id}_{tag}.png", 'wb') as f:
-            f.write(response.content)
+        meta = handle_response(
+            req.get(f"{self.url}/backend/meta"),
+            returnValue="meta"
+        )
+        img = io.BytesIO(response.content)
+        
+        if save_image:
+            fname = f"Circuit_{meta['sender']}_{meta['receiver']}_{tag}.png"
+            with open(fname, 'wb') as f:
+                f.write(response.content)
         
         if show_output:
-            img = plt.imread(f"Circuit_{self.id}_{tag}.png")
+            img = plt.imread(img)
             plt.imshow(img)
             plt.axis('off')
             plt.show()

@@ -1,6 +1,7 @@
 # The Header Encoding and Decoding for QTVP Protocol
 from ..utils import conversions as conv
 from ..core.teleporter import QubitTeleporter
+from ..core.backend import LocalBackend
 import itertools
 
 MSG_MAP = {
@@ -20,10 +21,10 @@ def decode_header(header: tuple[tuple[int, ...], ...]) -> tuple[int, int]:
     dlen = conv.from_base4(flat_hdr[8:12])
     return offset, dlen
 
-def echo_header_resp(msg = 'OK', debug=False) -> tuple[int, ...]:
+def echo_header_resp(msg = 'OK', backend = LocalBackend, debug=False) -> tuple[int, ...]:
     assert msg in MSG_MAP
     resp = MSG_MAP[msg]
-    teleporter = QubitTeleporter(resp, 'Receiver', 'Sender')
+    teleporter = QubitTeleporter(resp, 'Receiver', 'Sender', backend=backend)
     val = teleporter.teleport()
     if debug:
         print("*D*"*30)

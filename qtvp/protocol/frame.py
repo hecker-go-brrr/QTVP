@@ -2,11 +2,11 @@
 from . import encryption as endec
 from .header import decode_header
 from ..core.teleporter import MultiByteTeleporter, StringTeleporter
-from ..core.backend import RealTimeBackend
+from ..core.backend import LocalBackend
 from ..utils import conversions as conv
 
 class QTVPFrame:
-    def __init__(self, data: str, sender: str, receiver: str) -> None:
+    def __init__(self, data: str, sender: str, receiver: str, backend = LocalBackend) -> None:
         assert len(data) < 256
 
         self.original_data = data
@@ -22,7 +22,7 @@ class QTVPFrame:
                 *self.__encode_offset(),
                 *self.dlen
         )
-        self.backend = lambda *x: RealTimeBackend(*x, url="http://localhost:8000")
+        self.backend = backend
         self.teleporter = MultiByteTeleporter(conv.as_bytes(self.header), sender, receiver, backend=self.backend)
         self.data_teleporter = None
 
