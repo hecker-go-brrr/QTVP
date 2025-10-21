@@ -6,7 +6,7 @@ from ..core.backend import LocalBackend
 from ..utils import conversions as conv
 
 class QTVPFrame:
-    def __init__(self, data: str, sender: str, receiver: str, backend = LocalBackend) -> None:
+    def __init__(self, data: str, pswd: int, sender: str, receiver: str, backend = LocalBackend) -> None:
         assert len(data) < 256
 
         self.original_data = data
@@ -18,7 +18,7 @@ class QTVPFrame:
 
         self.header = (
                 3, 1, 2, # MAGIC NUMBER
-                0, 0, # AUTH
+                *self.__encode_pswd(pswd), # AUTH
                 *self.__encode_offset(),
                 *self.dlen
         )
@@ -53,4 +53,8 @@ class QTVPFrame:
     def __encode_offset(self) -> tuple[int, ...]:
         offset_byte = conv.as_byte(conv.to_base4(self.offset))
         return offset_byte[1:]
+    
+    def __encode_pswd(self, pswd: int) -> tuple[int, ...]:
+        pswd_byte = conv.as_byte(conv.to_base4(pswd))
+        return pswd_byte[2:]
 

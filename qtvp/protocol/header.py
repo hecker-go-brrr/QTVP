@@ -16,10 +16,10 @@ def decode_header(header: tuple[tuple[int, ...], ...]) -> tuple[int, int]:
     assert all(len(row) == 4 for row in header)
     flat_hdr = list(itertools.chain(*header))
     assert flat_hdr[:3] == [3, 1, 2]  # MAGIC NUMBER
-    # AUTH is ignored for now [3:5]
+    pswd = conv.from_base4(flat_hdr[3:5])
     offset = conv.from_base4(flat_hdr[5:8])
     dlen = conv.from_base4(flat_hdr[8:12])
-    return offset, dlen
+    return pswd, offset, dlen
 
 def echo_header_resp(msg = 'OK', backend = LocalBackend, debug=False) -> tuple[int, ...]:
     assert msg in MSG_MAP
