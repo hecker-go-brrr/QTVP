@@ -26,7 +26,7 @@ class QubitTeleporter:
         self.apply_correction()
         self.measure_value()
 
-        self.display_circuit(show_output=False, save_image=True)
+        #self.display_circuit(show_output=False, save_image=True)
         values = self.backend.execute()
 
         if debug:
@@ -38,8 +38,8 @@ class QubitTeleporter:
 
         return values
     
-    def display_circuit(self, show_output=True, save_image=False) -> None:
-        self.backend.display_circuit(show_output=show_output, save_image=save_image)
+    def display_circuit(self, show_output=True, save_image=False, tag = '') -> None:
+        self.backend.display_circuit(show_output=show_output, save_image=save_image, tag=tag)
 
 class RawByteTeleporter(QubitTeleporter):
     def __init__(self, byte: tuple[int, ...], sender: str, receiver: str, backend=LocalBackend) -> None:
@@ -105,4 +105,4 @@ class StringTeleporter:
 
     def display_circuit(self, show_output=True, save_image=False) -> None:
         for i, t in enumerate(self.teleporters, start=1):
-            t.backend.display_circuit(tag=str(i), show_output=show_output, save_image=save_image)
+            t.backend.display_circuit(tag=str(i) + self.string[i-1], show_output=show_output, save_image=save_image)

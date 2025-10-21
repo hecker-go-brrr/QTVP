@@ -37,6 +37,7 @@ if __name__ == '__main__':
         print("Header response OK... proceeding to data teleportation.")
         sent_data = hdr.teleport_data()
         print("Alice teleported the data successfully.")
+        hdr.data_teleporter.display_circuit(show_output=False, save_image=True)
     else:
         print("Header response ERR... aborting data teleportation.")
         sys.exit(1)

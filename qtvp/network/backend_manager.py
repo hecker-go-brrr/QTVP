@@ -8,15 +8,28 @@ class MultiBackendManager:
 
     def __init__(self):
         self.backends: dict[str, dict]= {}
+    
+    def __len__(self):
+        return len(self.backends)
 
-    def create(self, *args, **kwargs):
+    def create(self, n_bits, sender, receiver):
         backend_id = str(uuid.uuid4())
-        backend = LocalBackend(*args, **kwargs)
+        backend = LocalBackend(n_bits, sender, receiver)
         self.backends[backend_id] = {
             "backend": backend,
             "last_used": time.time(),
         }
         return backend_id
+    
+    def get_ids(self):
+        return [{
+            "backend_id": bid, 
+            "last_used": info["last_used"], 
+            "executed": info["backend"].executed_circuit
+            } for bid, info in self.backends.items()]
+    
+    def has_id(self, backend_id):
+        return backend_id in self.backends
     
     def get(self, backend_id):
         entry = self.backends.get(backend_id)
@@ -26,28 +39,14 @@ class MultiBackendManager:
         return entry["backend"]
     
     def delete(self, backend_id):
-        self.backends.pop(backend_id, None)
+        del self.backends[backend_id]
+    
+    def shutdown(self):
+        self.backends.clear()
     
     def cleanup(self, ttl: int = 60):
         now = time.time()
         expired = [bid for bid, info in self.backends.items() if now - info["last_used"] > ttl]
         for bid in expired:
+            print("Cleaning up backend:", bid)
             self.delete(bid)
-
-### ??????
-
-def cleanup_expired_backends(ttl: int = 60):
-    now = time.time()
-    expired = []
-    for bid, info in list(backends.items()):
-        b = info["backend"]
-        if b.executed_circuit or (now - info["last_used"] > ttl):
-            expired.append(bid)
-    for bid in expired:
-        delete_backend(bid)
-from fastapi_utils.tasks import repeat_every
-
-@app.on_event("startup")
-@repeat_every(seconds=60)
-def cleanup_task():
-    cleanup_expired_backends(ttl=120)

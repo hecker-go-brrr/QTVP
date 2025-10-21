@@ -1,6 +1,6 @@
 # Module to define response formats for the network module
 from pydantic import BaseModel
-from requests import Response
+from requests import Response as Resp
 from typing import Any
 
 class BackendInit(BaseModel):
@@ -22,11 +22,11 @@ class ApplyCorrection(BaseModel):
 def get_response(code: int, msg: str | None = None, **kwargs) -> dict:
     resp_map = {
         200: "Operation Successful. {msg}",
+        220: "QTVP Network Server backend Processes info retrieved.",
         
-        400: "Backend already initialized",
+        400: "No such backend with id: {id} found.",
         401: "Backend not initialized",
         402: "Circuit already executed. Please re-initialize the backend.",
-        403: "Backend not executed yet",
     }
 
     return {
@@ -34,7 +34,7 @@ def get_response(code: int, msg: str | None = None, **kwargs) -> dict:
         "msg": msg or resp_map[code].format(**kwargs)
     }
 
-def handle_response(response: Response, returnValue: str | None = None) -> Any:
+def handle_response(response: Resp, returnValue: str | None = None) -> Any:
     response.raise_for_status()
     data = response.json()
     if data['status'] != 200:

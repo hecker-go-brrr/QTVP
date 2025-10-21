@@ -26,6 +26,7 @@ def echo_header_resp(msg = 'OK', backend = LocalBackend, debug=False) -> tuple[i
     resp = MSG_MAP[msg]
     teleporter = QubitTeleporter(resp, 'Receiver', 'Sender', backend=backend)
     val = teleporter.teleport()
+    teleporter.display_circuit(show_output=False, save_image=True, tag='HeaderResp')
     if debug:
         print("*D*"*30)
         print(f"Header Response: {resp} -> Teleported: {val}")
