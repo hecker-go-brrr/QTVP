@@ -2,17 +2,23 @@
 # Implementation is provided via a simple API
 import io
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.responses import Response, JSONResponse
 from fastapi_utils.tasks import repeat_every
+
 from .backend_manager import MultiBackendManager
 from .responses import *
+from ..core.teleporter import MultiByteTeleporter, StringTeleporter
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Note that the backend will be initialized when RealtimeBackend instance is called
     backends = MultiBackendManager()
     app.state.backends = backends
+    # This will hold teleporter instances and data (see below)
+    app.state.teleporter = None
+    app.state.teleported_data = None
 
     @repeat_every(seconds=60)
     def cleanup_task():
@@ -139,3 +145,59 @@ def delete_backend(id: str):
     
     app.state.backends.delete(id)
     return get_response(200, msg = "Backend deleted")
+
+# The above implementation is for interfacing when python client is used.
+# For general clients, a simplified API will ensure faster transmission.
+@app.post("/teleporter/")
+def init_teleporter(req: TeleporterInit):
+    if app.state.teleporter or app.state.teleported_data:
+        return get_response(450)
+    
+    if req.kind == 'MultiByte':
+        if not isinstance(req.bytes, tuple):
+            return get_response(452, kind=req.kind)
+        app.state.teleporter = MultiByteTeleporter(
+            req.bytes, req.sender, req.receiver
+        )
+    elif req.kind == 'String':
+        if not isinstance(req.bytes, str):
+            return get_response(452, kind=req.kind)
+        app.state.teleporter = StringTeleporter(
+            req.bytes, req.sender, req.receiver
+        )
+    else:
+        return get_response(451)
+    
+    return get_response(200, msg = "Teleporter initialized")
+
+@app.post("/teleporter/teleport")
+def teleport_data():
+    teleporter = app.state.teleporter
+    if not teleporter:
+        return get_response(453)
+    if app.state.teleported_data:
+        return get_response(455)
+    
+    app.state.teleported_data = teleporter.teleport()
+    return get_response(200, msg = "Data teleported successfully")
+
+@app.get("/teleporter/data")
+def get_teleported_data():
+    if not app.state.teleporter:
+        return get_response(453)
+    if not app.state.teleported_data:
+        return get_response(454)
+    
+    return {
+        **get_response(200, msg = "Teleported data retrieved"),
+        "data": app.state.teleported_data
+    }
+
+@app.delete("/teleporter")
+def delete_teleporter():
+    if not app.state.teleporter:
+        return get_response(453)
+    
+    app.state.teleporter = None
+    app.state.teleported_data = None
+    return get_response(200, msg = "Teleporter reset successfully")

@@ -18,6 +18,12 @@ class ApplyCorrection(BaseModel):
     """Model for apply correction request."""
     bit_pos: int
 
+class TeleporterInit(BaseModel):
+    """Model for teleporter initialization request."""
+    bytes: tuple[tuple[int, ...], ...] | str
+    sender: str
+    receiver: str
+    kind: str # 'MultiByte' or 'String'
 
 def get_response(code: int, msg: str | None = None, **kwargs) -> dict:
     resp_map = {
@@ -27,6 +33,13 @@ def get_response(code: int, msg: str | None = None, **kwargs) -> dict:
         400: "No such backend with id: {id} found.",
         401: "Backend not initialized",
         402: "Circuit already executed. Please re-initialize the backend.",
+
+        450: "Teleporter already initialized. Please reset before initializing a new one.",
+        451: "Invalid teleporter kind specified.",
+        452: "Invalid byte data provided for teleporter {kind}.",
+        453: "Teleporter not initialized.",
+        454: "No teleported data available.",
+        455: "Teleporter data already retrieved. Please reset before teleporting new data.",
     }
 
     return {
