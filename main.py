@@ -9,10 +9,11 @@ from qtvp.core.backend import RealTimeBackend
 # A Sample Teleportation Process between 2 parties, namely
 # Alice (Sender) and Bob (Receiver)
 if __name__ == '__main__':
-    backend = lambda *args: RealTimeBackend(*args, url="http://localhost:8000")
+    ipAddr = input("Enter IP Address: ")
+    backend = lambda *args: RealTimeBackend(*args, url=f"http://{ipAddr}:8000")
 
-    from qtvp.core.backend import LocalBackend
-    backend = LocalBackend
+    # from qtvp.core.backend import LocalBackend
+    # backend = LocalBackend
 
     pswd = random.randint(0, 15)
 
