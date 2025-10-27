@@ -148,7 +148,7 @@ def delete_backend(id: str):
 
 # The above implementation is for interfacing when python client is used.
 # For general clients, a simplified API will ensure faster transmission.
-@app.post("/teleporter/")
+@app.post("/teleporter")
 def init_teleporter(req: TeleporterInit):
     if app.state.teleporter or app.state.teleported_data:
         return get_response(450)
