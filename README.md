@@ -2,6 +2,9 @@
 
 A protocol implementation for secure data transmission using quantum teleportation principles.
 
+## About
+This repository hosts the project report and implementation code for the QTVP protocol. For more information click [here](https://github.com/hecker-go-brrr/QTVP/tree/main/QTVP_Report.pdf)
+
 ## Overview
 
 QTVP uses quantum teleportation to securely transmit data between two parties (Alice and Bob) by combining quantum mechanics principles with classical encryption techniques.
@@ -81,26 +84,18 @@ DELETE /teleporter
 - Reset teleporter state
 ```
 
-## Usage
+## Authors
+This project is done as part of VIT Chennai's Engineering Physics Course, by team QuantumGateMasters.
 
-Basic example of teleporting a string:
+1. HARISH KUMAR M V
+2. ADARSH VARSHAN V N
+3. RAGHAV ARAVIND
+4. AKASH S
+5. SUJAY KRISHNA R
+6. ISHAN RAY CHAUHURI
+7. S J ADVAITH
 
-```python
-# Initialize teleportation
-frame = QTVPFrame(data, password, 'Alice', 'Bob')
+## License
 
-# Teleport header
-sent_header = frame.teleport_header()
-
-# Verify and teleport data
-if decode_header(sent_header)[0] == password:
-    sent_data = frame.teleport_data()
-```
-
-## Installation
-
-```bash
-pip install -r requirements.txt
-```
-
-For detailed examples, see single_qubit_teleport.ipynb.
+#### Copyright © 2025 Team QuantumGateMasters<br>
+#### This project is [GNU GPL-3.0](https://github.com/hecker-go-brrr/QTVP/tree/main/LICENSE) licensed.
